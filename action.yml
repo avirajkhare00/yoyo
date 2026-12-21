@@ -86,8 +86,9 @@ runs:
         fi
 
         out="${RUNNER_TEMP}/yoyo-review"
-        yoyo "${args[@]}" --json-out "$out.json" > "$out.md"
-        code=$?
+        # GitHub runs this with bash -e; a fail verdict exits 1, which must not end the step here.
+        code=0
+        yoyo "${args[@]}" --json-out "$out.json" > "$out.md" || code=$?
         if [ ! -s "$out.json" ]; then
           echo "::error::yoyo review failed (exit $code)"
           cat "$out.md"
