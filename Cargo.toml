@@ -20,6 +20,7 @@ rusqlite = { version = "0.38.0", features = ["bundled"] }
 tree-sitter-clojure = { git = "https://github.com/avirajkhare00/tree-sitter-clojure-yoyo.git", rev = "88266e3b72d33deb893ece7b94226252b7ea367b" }
 tree-sitter-zig = "1.1.2"
 rhai = { version = "1", features = ["serde"] }
+ureq = { version = "3", features = ["json"] }
 
 [dev-dependencies]
 tempfile = "3"

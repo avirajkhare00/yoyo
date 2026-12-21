@@ -1,0 +1,125 @@
+name: yoyo review
+description: Review a pull request with yoyo. Changed symbols, blast radius, optional check, and one LLM verdict with at most 3 findings.
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  version:
+    description: yoyo release tag to install, e.g. v1.15.0. "latest" uses the newest release.
+    default: latest
+  base:
+    description: Base branch to diff against. Defaults to the pull request's base branch.
+    default: ""
+  check:
+    description: Shell command to run before the review, e.g. "cargo test". A failing check always fails the review.
+    default: ""
+  model:
+    description: Model override (sets YOYO_REVIEW_MODEL). Required when only OPENAI_API_KEY is set.
+    default: ""
+  comment:
+    description: Post the review as a pull request comment, updated in place on each run.
+    default: "true"
+  fail-on-fail:
+    description: Fail the job when the verdict is fail.
+    default: "true"
+  github-token:
+    description: Token used to post the comment.
+    default: ${{ github.token }}
+
+outputs:
+  verdict:
+    description: pass, warn or fail
+    value: ${{ steps.review.outputs.verdict }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install yoyo
+      shell: bash
+      env:
+        YOYO_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        case "${RUNNER_OS}-${RUNNER_ARCH}" in
+          Linux-X64)   target=x86_64-unknown-linux-gnu ;;
+          macOS-ARM64) target=aarch64-apple-darwin ;;
+          macOS-X64)   target=x86_64-apple-darwin ;;
+          *) echo "::error::yoyo has no release binary for ${RUNNER_OS}-${RUNNER_ARCH}"; exit 1 ;;
+        esac
+        if [ "$YOYO_VERSION" = "latest" ]; then
+          url="https://github.com/avirajkhare00/yoyo/releases/latest/download/yoyo-${target}.tar.gz"
+        else
+          url="https://github.com/avirajkhare00/yoyo/releases/download/${YOYO_VERSION}/yoyo-${target}.tar.gz"
+        fi
+        dir="${RUNNER_TEMP}/yoyo-bin"
+        mkdir -p "$dir"
+        curl -fsSL "$url" | tar -xz -C "$dir"
+        mv "$dir/yoyo-${target}" "$dir/yoyo"
+        chmod +x "$dir/yoyo"
+        echo "$dir" >> "$GITHUB_PATH"
+        "$dir/yoyo" --version
+
+    - name: Index and review
+      id: review
+      shell: bash
+      env:
+        BASE_INPUT: ${{ inputs.base }}
+        PR_BASE: ${{ github.base_ref }}
+        CHECK: ${{ inputs.check }}
+        MODEL: ${{ inputs.model }}
+      run: |
+        set -uo pipefail
+        base="${BASE_INPUT:-$PR_BASE}"
+        base="${base:-main}"
+        git fetch --no-tags --quiet origin "$base" || { echo "::error::could not fetch base branch '$base' (use actions/checkout with fetch-depth: 0)"; exit 1; }
+
+        yoyo index --path . > /dev/null || { echo "::error::yoyo index failed"; exit 1; }
+
+        args=(review --base "origin/$base")
+        [ -n "$CHECK" ] && args+=(--check "$CHECK")
+        [ -n "$MODEL" ] && export YOYO_REVIEW_MODEL="$MODEL"
+        if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ -z "${OPENAI_API_KEY:-}" ]; then
+          # Fork PRs get no secrets: still report symbols, blast radius and the check.
+          echo "::warning::No ANTHROPIC_API_KEY or OPENAI_API_KEY; reviewing without an LLM."
+          args+=(--no-llm)
+        fi
+
+        out="${RUNNER_TEMP}/yoyo-review"
+        yoyo "${args[@]}" --json-out "$out.json" > "$out.md"
+        code=$?
+        if [ ! -s "$out.json" ]; then
+          echo "::error::yoyo review failed (exit $code)"
+          cat "$out.md"
+          exit 1
+        fi
+        verdict=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["verdict"]["verdict"])' "$out.json")
+        cat "$out.md" >> "$GITHUB_STEP_SUMMARY"
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        echo "file=$out.md" >> "$GITHUB_OUTPUT"
+
+    - name: Comment on pull request
+      if: inputs.comment == 'true' && github.event.pull_request.number != '' && steps.review.outputs.file != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+        FILE: ${{ steps.review.outputs.file }}
+      run: |
+        set -euo pipefail
+        marker="<!-- yoyo-review -->"
+        body="$(cat "$FILE")"$'\n'"$marker"
+        id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" --paginate \
+          --jq ".[] | select(.body | contains(\"$marker\")) | .id" | tail -n1)
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${id}" -f body="$body" > /dev/null
+        else
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -f body="$body" > /dev/null
+        fi || echo "::warning::Could not post the review comment (fork PRs have a read-only token)."
+
+    - name: Gate on verdict
+      if: inputs.fail-on-fail == 'true' && steps.review.outputs.verdict == 'fail'
+      shell: bash
+      run: |
+        echo "::error::yoyo review verdict: fail"
+        exit 1

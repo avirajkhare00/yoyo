@@ -142,6 +142,42 @@ Then index the project once:
 yoyo index --path /path/to/your/project
 ```
 
+## Review pull requests in CI
+
+`yoyo review` diffs the branch against its base, finds the changed functions and their callers, runs an optional check, and asks one model for a verdict with at most 3 findings. It posts one comment, updated in place, and fails the job on a `fail` verdict.
+
+```yaml
+on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: avirajkhare00/yoyo@main
+        with:
+          check: cargo test            # optional; a failing check always fails the review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # or OPENAI_API_KEY + model input
+```
+
+| Input | Default | |
+|---|---|---|
+| `version` | `latest` | yoyo release to install |
+| `base` | PR base branch | Branch to diff against |
+| `check` | none | Command to run first |
+| `model` | `claude-opus-5-5` | Sets `YOYO_REVIEW_MODEL`; required with `OPENAI_API_KEY` |
+| `comment` | `true` | Post or update the PR comment |
+| `fail-on-fail` | `true` | Fail the job on a `fail` verdict |
+
+Fork PRs get no secrets, so the review runs without a model and reports `warn` with the evidence only. Locally: `yoyo review --base origin/main --check "cargo test"`.
+
 ## Teach the agent to use it
 
 For Codex, add this to `AGENTS.md`:
@@ -152,18 +188,19 @@ Call `boot` and `index` first.
 Prefer `inspect` for code reads, `search` over grep, and `change` for code changes.
 Prefer `judge_change` before edits when ownership, invariants, or regression risk are unclear.
 Prefer `impact` for relation and blast-radius questions.
+Call `review` (with `check` set to the test command) before saying you are done.
 ```
 
 Without this, the agent may see yoyo and still fall back to its default habits.
 
 ## MCP tools
 
-yoyo currently exposes 13 MCP tools:
+yoyo currently exposes 15 MCP tools:
 
 - Bootstrap: `boot`, `index`
 - Discovery: `help`
 - Read: `inspect`, `search`, `ask`
-- Judge: `judge_change`
+- Judge: `judge_change`, `review`
 - Relate: `map`, `impact`, `routes`, `health`
 - Write: `change`
 - Orchestration: `script`

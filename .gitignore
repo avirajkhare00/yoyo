@@ -9,3 +9,4 @@ evals/harness/harness
 evals/results/*.json
 evals/results/by-tag/
 evals/evals/results/
+.env

@@ -45,7 +45,7 @@ jobs:
             target: x86_64-unknown-linux-gnu
             binary: yoyo
             archive: yoyo-x86_64-unknown-linux-gnu.tar.gz
-          - os: macos-14
+          - os: macos-15
             target: aarch64-apple-darwin
             binary: yoyo
             archive: yoyo-aarch64-apple-darwin.tar.gz

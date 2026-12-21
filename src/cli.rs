@@ -23,6 +23,8 @@ pub enum Command {
     Impact(ImpactArgs),
     /// Judge the ownership layer, candidate symbols, invariants, and risks before editing.
     JudgeChange(JudgeChangeArgs),
+    /// Review the current branch against a base (CI): verdict + at most 3 findings. Exits 1 on fail.
+    Review(ReviewArgs),
     /// Vertical slice: endpoint → handler → call chain in one call.
     Flow(FlowArgs),
     /// Read a specific line range of a file.
@@ -359,6 +361,33 @@ pub struct ImpactArgs {
     /// Optional workspace/package/slice hint for monorepos, e.g. backend or web.
     #[arg(long)]
     pub scope: Option<String>,
+}
+
+#[derive(Args, Debug)]
+pub struct ReviewArgs {
+    /// Optional path to the project directory.
+    #[arg(long)]
+    pub path: Option<String>,
+
+    /// Base ref to diff against (merge-base with HEAD).
+    #[arg(long, default_value = "origin/main")]
+    pub base: String,
+
+    /// Shell command to run first (e.g. "cargo test"); a failure always fails the review.
+    #[arg(long)]
+    pub check: Option<String>,
+
+    /// Skip the LLM call; only report changed symbols and the check.
+    #[arg(long)]
+    pub no_llm: bool,
+
+    /// Print JSON instead of markdown.
+    #[arg(long)]
+    pub json: bool,
+
+    /// Also write the JSON report to this file (markdown still goes to stdout).
+    #[arg(long)]
+    pub json_out: Option<String>,
 }
 
 #[derive(Args, Debug)]
@@ -724,6 +753,7 @@ pub async fn run(command: Option<Command>) -> anyhow::Result<()> {
         Some(Command::Routes(args)) => run_routes(args).await?,
         Some(Command::Impact(args)) => run_impact(args).await?,
         Some(Command::JudgeChange(args)) => run_judge_change(args).await?,
+        Some(Command::Review(args)) => run_review(args).await?,
         Some(Command::Flow(args)) => run_flow(args).await?,
         Some(Command::Read(args)) => run_read(args).await?,
         Some(Command::Outline(args)) => run_outline(args).await?,
@@ -887,6 +917,22 @@ async fn run_impact(args: ImpactArgs) -> anyhow::Result<()> {
         args.scope,
     )?;
     println!("{json}");
+    Ok(())
+}
+
+async fn run_review(args: ReviewArgs) -> anyhow::Result<()> {
+    let report = crate::engine::review(args.path, args.base, args.check, args.no_llm)?;
+    if let Some(file) = &args.json_out {
+        std::fs::write(file, serde_json::to_string_pretty(&report)?)?;
+    }
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        print!("{}", crate::engine::render_markdown(&report));
+    }
+    if report.verdict.verdict == "fail" {
+        std::process::exit(1);
+    }
     Ok(())
 }
 

@@ -539,6 +539,25 @@ fn read_indexed_entries(catalog: &HashMap<&'static str, &'static str>) -> Vec<To
         ),
         tool_entry(
             schema(
+                "review",
+                tool_desc(catalog, "review"),
+                json!({
+                    "path": path_prop(),
+                    "base": string_prop("Base ref to diff against (default origin/main)."),
+                    "check": string_prop("Optional shell command to run, e.g. \"cargo test\" or \"go test ./...\".")
+                }),
+            ),
+            |args, path| {
+                crate::engine::review_evidence(
+                    path,
+                    args.str_opt("base")
+                        .unwrap_or_else(|| "origin/main".to_string()),
+                    args.str_opt("check"),
+                )
+            },
+        ),
+        tool_entry(
+            schema(
                 "impact",
                 tool_desc(catalog, "impact"),
                 json!({
