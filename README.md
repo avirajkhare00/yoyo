@@ -152,18 +152,19 @@ Call `boot` and `index` first.
 Prefer `inspect` for code reads, `search` over grep, and `change` for code changes.
 Prefer `judge_change` before edits when ownership, invariants, or regression risk are unclear.
 Prefer `impact` for relation and blast-radius questions.
+Call `review` (with `check` set to the test command) before saying you are done.
 ```
 
 Without this, the agent may see yoyo and still fall back to its default habits.
 
 ## MCP tools
 
-yoyo currently exposes 13 MCP tools:
+yoyo currently exposes 15 MCP tools:
 
 - Bootstrap: `boot`, `index`
 - Discovery: `help`
 - Read: `inspect`, `search`, `ask`
-- Judge: `judge_change`
+- Judge: `judge_change`, `review`
 - Relate: `map`, `impact`, `routes`, `health`
 - Write: `change`
 - Orchestration: `script`
