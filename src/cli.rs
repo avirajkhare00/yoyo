@@ -384,6 +384,10 @@ pub struct ReviewArgs {
     /// Print JSON instead of markdown.
     #[arg(long)]
     pub json: bool,
+
+    /// Also write the JSON report to this file (markdown still goes to stdout).
+    #[arg(long)]
+    pub json_out: Option<String>,
 }
 
 #[derive(Args, Debug)]
@@ -918,6 +922,9 @@ async fn run_impact(args: ImpactArgs) -> anyhow::Result<()> {
 
 async fn run_review(args: ReviewArgs) -> anyhow::Result<()> {
     let report = crate::engine::review(args.path, args.base, args.check, args.no_llm)?;
+    if let Some(file) = &args.json_out {
+        std::fs::write(file, serde_json::to_string_pretty(&report)?)?;
+    }
     if args.json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else {

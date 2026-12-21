@@ -343,8 +343,8 @@ pub fn review(
         (
             None,
             Verdict {
-                verdict: "pass".into(),
-                summary: "LLM skipped (--no-llm).".into(),
+                verdict: "warn".into(),
+                summary: "Not reviewed by a model (no API key or --no-llm); evidence only.".into(),
                 findings: vec![],
             },
         )
