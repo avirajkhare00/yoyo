@@ -11,6 +11,7 @@ on:
 
 env:
   HOMEBREW_NO_ANALYTICS: "1"
+  CARGO_INCREMENTAL: 0
   HOMEBREW_NO_AUTO_UPDATE: "1"
   HOMEBREW_NO_INSTALL_CLEANUP: "1"
   HOMEBREW_NO_INSTALL_FROM_API: "1"
@@ -49,15 +50,12 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache cargo registry
-        uses: actions/cache@v4
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-homebrew-install-${{ hashFiles('**/Cargo.lock', 'packaging/onnxruntime/assets.json') }}
-          restore-keys: ${{ runner.os }}-homebrew-install-
+          shared-key: homebrew-install
+          key: ${{ hashFiles('packaging/onnxruntime/assets.json') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Prepare reusable ONNX Runtime libs
         if: runner.os == 'macOS' && runner.arch == 'X64'
@@ -201,15 +199,12 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache cargo registry
-        uses: actions/cache@v4
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-homebrew-install-${{ hashFiles('**/Cargo.lock', 'packaging/onnxruntime/assets.json') }}
-          restore-keys: ${{ runner.os }}-homebrew-install-
+          shared-key: homebrew-install
+          key: ${{ hashFiles('packaging/onnxruntime/assets.json') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Prepare reusable ONNX Runtime libs
         if: runner.os == 'macOS' && runner.arch == 'X64'
