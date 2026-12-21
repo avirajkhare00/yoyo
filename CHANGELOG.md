@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-22
+
+### Added
+
+- `yoyo review --base <ref>` reviews the current branch before merge: it maps the diff to changed functions through the bake index, adds each one's blast radius, runs an optional `--check` command, and asks one model (Anthropic via `ANTHROPIC_API_KEY`, default `claude-opus-5-5`, or OpenAI via `OPENAI_API_KEY` + `YOYO_REVIEW_MODEL`) for a verdict with at most 3 findings. Exit code 1 on a `fail` verdict; `--json` and `--json-out FILE` for machine-readable output.
+- `review` MCP tool: the same evidence (changed symbols, blast radius, check result) with no model call, so agents can check their own work before opening a pull request.
+- GitHub Action (`action.yml`): installs the release binary, runs `yoyo review`, keeps one pull request comment up to date, and fails the job on a `fail` verdict. Fork pull requests without secrets get an evidence-only `warn`.
+
+### Changed
+
+- The review output contract is enforced in code: findings are capped at 3, a failing check always fails the review, and `pre_existing` findings never fail it.
+
+### Fixed
+
+- CI and release workflows moved from the retired `macos-14` runner to `macos-15`.
+
 ## [1.14.3] - 2026-03-24
 
 ### Changed
