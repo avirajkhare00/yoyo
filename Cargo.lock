@@ -4012,7 +4012,7 @@ dependencies = [
 
 [[package]]
 name = "yoyo"
-version = "1.15.0"
+version = "1.15.1"
 dependencies = [
  "anyhow",
  "ast-grep-core",

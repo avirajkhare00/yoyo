@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-22
+
+### Fixed
+
+- The GitHub Action now posts its pull request comment for a `fail` verdict. GitHub runs composite steps with `bash -e`, so the review step used to end on yoyo's exit code 1 before writing its outputs, which skipped the comment.
+
+### Changed
+
+- CI uses `Swatinem/rust-cache`, saves caches only on `main`, and builds with `CARGO_INCREMENTAL=0`, so pull requests restore a warm cache instead of each writing their own.
+
 ## [1.15.0] - 2026-12-22
 
 ### Added
