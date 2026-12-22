@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-22
+
+### Added
+
+- `yoyo review --max-findings N` (1-20, default 3) and the matching `max-findings` Action input. The prompt and the code cap both follow it, and ranking still keeps the most severe findings first.
+
 ## [1.15.1] - 2026-12-22
 
 ### Fixed
