@@ -381,6 +381,10 @@ pub struct ReviewArgs {
     #[arg(long)]
     pub no_llm: bool,
 
+    /// Most findings to report (1-20). Fewer is easier to act on.
+    #[arg(long, default_value_t = crate::engine::DEFAULT_MAX_FINDINGS)]
+    pub max_findings: usize,
+
     /// Print JSON instead of markdown.
     #[arg(long)]
     pub json: bool,
@@ -921,7 +925,13 @@ async fn run_impact(args: ImpactArgs) -> anyhow::Result<()> {
 }
 
 async fn run_review(args: ReviewArgs) -> anyhow::Result<()> {
-    let report = crate::engine::review(args.path, args.base, args.check, args.no_llm)?;
+    let report = crate::engine::review(
+        args.path,
+        args.base,
+        args.check,
+        args.no_llm,
+        args.max_findings,
+    )?;
     if let Some(file) = &args.json_out {
         std::fs::write(file, serde_json::to_string_pretty(&report)?)?;
     }
