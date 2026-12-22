@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `yoyo review` handles big pull requests: up to 40 changed functions (was a silent 15), ranked non-test first, then by lines changed; the comment says "40 of 89". The diff is split into ~50 KB chunks of whole files reviewed in parallel instead of one call over the whole diff.
+- Two-pass review: each chunk proposes candidate defects, then one call checks every candidate against its enclosing function's source and diff hunk and keeps only the ones that hold up.
+- The report has `usage` (model calls, input and output tokens) and the comment footer shows it.
+
+### Fixed
+
+- Network errors (connection resets, timeouts) are retried twice, and API and `--json-out` failures say which step failed.
+
 ## [1.16.0] - 2026-12-22
 
 ### Added

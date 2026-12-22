@@ -933,7 +933,8 @@ async fn run_review(args: ReviewArgs) -> anyhow::Result<()> {
         args.max_findings,
     )?;
     if let Some(file) = &args.json_out {
-        std::fs::write(file, serde_json::to_string_pretty(&report)?)?;
+        std::fs::write(file, serde_json::to_string_pretty(&report)?)
+            .map_err(|e| anyhow::anyhow!("writing --json-out {file}: {e}"))?;
     }
     if args.json {
         println!("{}", serde_json::to_string_pretty(&report)?);
