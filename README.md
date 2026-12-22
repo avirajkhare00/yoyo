@@ -144,7 +144,7 @@ yoyo index --path /path/to/your/project
 
 ## Review pull requests in CI
 
-`yoyo review` diffs the branch against its base, finds the changed functions and their callers, runs an optional check, and asks one model for a verdict with at most 3 findings. It posts one comment, updated in place, and fails the job on a `fail` verdict.
+`yoyo review` diffs the branch against its base, finds the changed functions and their callers, runs an optional check, and asks a model for candidate defects (one call per ~50 KB of diff, in parallel), then makes one more call that checks each candidate against its function's source. The verdict has at most 3 findings (`--max-findings`); the comment footer shows model calls and tokens. It posts one comment, updated in place, and fails the job on a `fail` verdict.
 
 ```yaml
 on: pull_request
