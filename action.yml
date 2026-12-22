@@ -17,6 +17,9 @@ inputs:
   model:
     description: Model override (sets YOYO_REVIEW_MODEL). Required when only OPENAI_API_KEY is set.
     default: ""
+  max-findings:
+    description: Most findings to report (1-20).
+    default: "3"
   comment:
     description: Post the review as a pull request comment, updated in place on each run.
     default: "true"
@@ -68,6 +71,7 @@ runs:
         PR_BASE: ${{ github.base_ref }}
         CHECK: ${{ inputs.check }}
         MODEL: ${{ inputs.model }}
+        MAX_FINDINGS: ${{ inputs.max-findings }}
       run: |
         set -uo pipefail
         base="${BASE_INPUT:-$PR_BASE}"
@@ -76,7 +80,7 @@ runs:
 
         yoyo index --path . > /dev/null || { echo "::error::yoyo index failed"; exit 1; }
 
-        args=(review --base "origin/$base")
+        args=(review --base "origin/$base" --max-findings "${MAX_FINDINGS:-3}")
         [ -n "$CHECK" ] && args+=(--check "$CHECK")
         [ -n "$MODEL" ] && export YOYO_REVIEW_MODEL="$MODEL"
         if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ -z "${OPENAI_API_KEY:-}" ]; then

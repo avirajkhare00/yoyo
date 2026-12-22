@@ -173,6 +173,7 @@ jobs:
 | `base` | PR base branch | Branch to diff against |
 | `check` | none | Command to run first |
 | `model` | `claude-opus-5-5` | Sets `YOYO_REVIEW_MODEL`; required with `OPENAI_API_KEY` |
+| `max-findings` | `3` | Most findings to report (1-20) |
 | `comment` | `true` | Post or update the PR comment |
 | `fail-on-fail` | `true` | Fail the job on a `fail` verdict |
 
